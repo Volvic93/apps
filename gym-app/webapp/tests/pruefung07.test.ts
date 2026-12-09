@@ -188,13 +188,15 @@ describe('Bedienung im Training (0.7.1)', () => {
     const kit = readFileSync(join(process.cwd(), 'src', 'ui', 'kit.tsx'), 'utf8');
     expect(kit).toMatch(/attachSwipeToClose\(el, \(\) => closeRef\.current\(\)\)/);
   });
-  it('„Zurück“ ist nie tot, „Nächste Übung“ fügt im freien Training eine Übung hinzu, Kachel bleibt beim Verlassen', () => {
+  it('„Zurück“ ist nie tot, unten nur „weiter“, Beenden nur oben, Kachel bleibt beim Verlassen', () => {
     const tm = readFileSync(join(process.cwd(), 'src', 'screens', 'TrainingMode.tsx'), 'utf8');
     const app = readFileSync(join(process.cwd(), 'src', 'App.tsx'), 'utf8');
     expect(tm).not.toContain('<button className="btn" disabled={idx === 0} onClick={() => goTo(idx - 1)}>');
     expect(tm).toContain("nav('/heute')");
-    expect(tm).toMatch(/!s\.planId \|\| !entry \? \(\s*<button className="btn primary grow" onClick=\{\(\) => setPickOpen\(true\)\}>/);
-    expect(tm).toContain('Weitere Übung hinzufügen');
+    // nur ein Knopf zum Beenden (oben „Abschließen“), unten geht es immer weiter
+    expect(tm).not.toContain('Training abschließen');
+    expect(tm).toContain("{entry ? 'Weitere Übung' : 'Übung hinzufügen'}");
+    expect(tm).not.toContain('add-next');
     expect(tm).not.toContain('<LiveActivitySync');
     expect(app).toContain('<ActiveTrainingSync key={active.id} session={active} />');
   });

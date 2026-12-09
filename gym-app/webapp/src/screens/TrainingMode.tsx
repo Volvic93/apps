@@ -497,11 +497,6 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
                 </div>
               </>
             )}
-            {isLast && (
-              <button className="add-next" onClick={() => setPickOpen(true)}>
-                <IconPlus size={20} /> Weitere Übung hinzufügen
-              </button>
-            )}
           </>
         )}
       </div>
@@ -540,17 +535,14 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
           >
             Zurück
           </button>
+          {/* Unten geht es immer weiter, beendet wird nur oben mit „Abschließen“ (kein doppelter Knopf) */}
           {!isLast ? (
             <button className="btn primary grow" onClick={() => goTo(idx + 1)}>
-              Nächste Übung
-            </button>
-          ) : !s.planId || !entry ? (
-            <button className="btn primary grow" onClick={() => setPickOpen(true)}>
-              <IconPlus size={18} /> Nächste Übung
+              Nächste Übung →
             </button>
           ) : (
-            <button className="btn primary grow" onClick={finish}>
-              Training abschließen
+            <button className="btn primary grow" onClick={() => setPickOpen(true)}>
+              <IconPlus size={18} /> {entry ? 'Weitere Übung' : 'Übung hinzufügen'}
             </button>
           )}
         </div>

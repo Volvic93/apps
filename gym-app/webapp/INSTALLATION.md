@@ -2,7 +2,7 @@
 
 Die Web-App läuft im Browser, lässt sich aber wie eine richtige App auf den Home-Bildschirm legen (eigenes Symbol, kein Browser-Rahmen) und funktioniert danach auch ohne Internet. Dafür braucht es **keinen Mac, keinen Computer und keine Apple-ID**.
 
-**Adresse der Web-App:** <https://volvic93.github.io/apps/gym-app/> – **Version 0.7.0**
+**Adresse der Web-App:** <https://volvic93.github.io/apps/gym-app/> – **Version 0.7.1**
 
 > Die echte iPhone-App (`.ipa`) wird nicht mehr öffentlich angeboten; sie liegt mit ihrer Anleitung im privaten Repository `Volvic93/Apps-IPA-Dateien` (`gym-app/ipa-app/INSTALLATION.md`). Die Web-App ist der einfachere Einstieg und hat im Kern denselben Funktionsumfang. Nur die iPhone-App (`.ipa`) kann Vibration, Mitteilungen/Erinnerungen, die automatische Sicherung in „Dateien“ und (optional) die Live-Aktivität; ein paar Kleinigkeiten (siehe unten) sind dort ebenfalls zuverlässiger.
 

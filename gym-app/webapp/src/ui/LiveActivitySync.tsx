@@ -3,7 +3,7 @@ import type { Session } from '../data/types';
 import { formatNumber } from '../logic/progression';
 import { platform } from '../platform';
 import type { LiveActivityState } from '../platform/types';
-import type { Catalog } from './ExercisePicker';
+import { useCatalog, type Catalog } from './ExercisePicker';
 import { getSettings } from '../data/db';
 import { useLive } from './hooks';
 
@@ -93,4 +93,14 @@ export function LiveActivitySync({ session, cat }: { session: Session; cat: Cata
     [],
   );
   return null;
+}
+
+/**
+ * Hängt die Live-Aktivität bzw. die Web-Mitteilung an das laufende Training aus der Datenbank – unabhängig davon, ob die
+ * Trainingsansicht gerade offen ist. So läuft die Kachel weiter, wenn man mit „Zurück“ in die Übersicht wechselt.
+ */
+export function ActiveTrainingSync({ session }: { session: Session }) {
+  const cat = useCatalog();
+  if (!cat) return null;
+  return <LiveActivitySync session={session} cat={cat} />;
 }

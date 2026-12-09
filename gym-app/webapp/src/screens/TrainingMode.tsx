@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { db } from '../data/db';
 import { createEntryForExercise, discardSession, finishSession, newSet, saveSessionToPlan, substituteEntries } from '../data/repo';
 import { recordTargetLabel, type RecordTarget } from '../logic/recordplan';
@@ -10,7 +11,6 @@ import { suggestNext } from '../logic/progress';
 import { isPersonalRecord, isWorkSet } from '../logic/stats';
 import { platform } from '../platform';
 import { runAutoBackup } from '../logic/autobackup';
-import { LiveActivitySync } from '../ui/LiveActivitySync';
 import { warmupOffer } from '../logic/warmup';
 import { useEquipmentPhoto } from '../ui/EquipmentCard';
 import { Lightbox, type LightboxImage } from '../ui/Lightbox';
@@ -118,6 +118,7 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
   const history = useLive(() => db.sessions.filter((x) => x.endedAt !== undefined).toArray());
   const { s, update, flush, ref, close } = useSessionState(initial);
   const { toast, confirm } = useUi();
+  const nav = useNavigate();
   const now = useNow(true, 1000);
 
   const [pickOpen, setPickOpen] = useState(false);
@@ -356,7 +357,6 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
 
   return (
     <div className="train">
-      <LiveActivitySync session={s} cat={cat} />
       <div className="train-head">
       <header className="train-top">
         <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Trainingsmenü">
@@ -384,8 +384,8 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
             {entryDone(e) ? <IconCheck size={16} /> : i + 1}
           </button>
         ))}
-        <button className="strip-item add" onClick={() => setPickOpen(true)} aria-label="Übung hinzufügen">
-          <IconPlus size={18} />
+        <button className="strip-item add wide" onClick={() => setPickOpen(true)} aria-label="Übung hinzufügen">
+          <IconPlus size={16} /> Übung
         </button>
       </div>
       </div>
@@ -497,6 +497,11 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
                 </div>
               </>
             )}
+            {isLast && (
+              <button className="add-next" onClick={() => setPickOpen(true)}>
+                <IconPlus size={20} /> Weitere Übung hinzufügen
+              </button>
+            )}
           </>
         )}
       </div>
@@ -522,12 +527,26 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
           </div>
         )}
         <div className="nav-row">
-          <button className="btn" disabled={idx === 0} onClick={() => goTo(idx - 1)}>
+          <button
+            className="btn"
+            onClick={() => {
+              if (idx > 0) return goTo(idx - 1);
+              // Erste Übung: Trainingsansicht verlassen, das Training läuft weiter (Punkt am Reiter „Training“)
+              window.scrollTo(0, 0);
+              nav('/heute');
+              toast('Training läuft weiter – „Fortsetzen“ bringt dich zurück');
+            }}
+            aria-label={idx > 0 ? 'Vorherige Übung' : 'Zurück zur Übersicht, Training läuft weiter'}
+          >
             Zurück
           </button>
           {!isLast ? (
             <button className="btn primary grow" onClick={() => goTo(idx + 1)}>
               Nächste Übung
+            </button>
+          ) : !s.planId || !entry ? (
+            <button className="btn primary grow" onClick={() => setPickOpen(true)}>
+              <IconPlus size={18} /> Nächste Übung
             </button>
           ) : (
             <button className="btn primary grow" onClick={finish}>

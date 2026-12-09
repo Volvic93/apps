@@ -21,16 +21,25 @@ export function Sheet({
   tall?: boolean;
 }) {
   useScrollLock(open);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  // Nach unten wegwischen wie in iOS: am Griff/Kopf jederzeit, im Inhalt, sobald er ganz oben steht.
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!open || !el) return;
+    return attachSwipeToClose(el, () => closeRef.current());
+  }, [open]);
   if (!open) return null;
   return createPortal(
     <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'sheet' + (tall ? ' tall' : '')} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={sheetRef} className={'sheet' + (tall ? ' tall' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet-handle" />
         <div className="sheet-head">
           <div className="sheet-title">{title}</div>
@@ -44,6 +53,84 @@ export function Sheet({
     </div>,
     document.body,
   );
+}
+
+/**
+ * Wischgeste zum Schließen eines Sheets (Touch). Zieht das Sheet mit dem Finger nach unten; ab 110 px oder einem schnellen
+ * Wisch (> 0,5 px/ms) schließt es, sonst federt es zurück. Im scrollbaren Inhalt greift die Geste nur, wenn dieser oben steht
+ * und nach unten gezogen wird – sonst scrollt die Liste ganz normal.
+ */
+export function attachSwipeToClose(sheet: HTMLElement, close: () => void): () => void {
+  let startY = 0;
+  let startX = 0;
+  let startT = 0;
+  let dy = 0;
+  let tracking = false;
+  let dragging = false;
+  const scrollerOf = (t: EventTarget | null): HTMLElement | null => {
+    let n = typeof Element !== 'undefined' && t instanceof Element ? t : null;
+    while (n && n !== sheet) {
+      if (n instanceof HTMLElement && n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return n;
+      n = n.parentElement;
+    }
+    return null;
+  };
+  const isField = (t: EventTarget | null) => typeof Element !== 'undefined' && t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
+  const setY = (y: number, anim: boolean) => {
+    sheet.style.transition = anim ? 'transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
+    sheet.style.transform = y > 0 ? `translateY(${y}px)` : '';
+  };
+  const onStart = (e: TouchEvent) => {
+    if (e.touches.length !== 1 || isField(e.target)) return;
+    const sc = scrollerOf(e.target);
+    if (sc && sc.scrollTop > 0) return;
+    tracking = true;
+    dragging = false;
+    startY = e.touches[0].clientY;
+    startX = e.touches[0].clientX;
+    startT = performance.now();
+    dy = 0;
+  };
+  const onMove = (e: TouchEvent) => {
+    if (!tracking) return;
+    const d = e.touches[0].clientY - startY;
+    if (!dragging) {
+      if (d < -4) {
+        tracking = false; // nach oben: normal scrollen
+        return;
+      }
+      if (d < 8) return;
+      if (Math.abs(e.touches[0].clientX - startX) > d) {
+        tracking = false; // waagerecht (z. B. Filter-Chips): nicht eingreifen
+        return;
+      }
+      dragging = true;
+    }
+    if (e.cancelable) e.preventDefault();
+    dy = Math.max(0, d);
+    setY(dy, false);
+  };
+  const onEnd = () => {
+    if (!tracking) return;
+    tracking = false;
+    if (!dragging) return;
+    dragging = false;
+    const v = dy / Math.max(1, performance.now() - startT);
+    if (dy > 110 || (dy > 40 && v > 0.5)) {
+      setY(sheet.offsetHeight + 40, true);
+      setTimeout(close, 180);
+    } else setY(0, true);
+  };
+  sheet.addEventListener('touchstart', onStart, { passive: true });
+  sheet.addEventListener('touchmove', onMove, { passive: false });
+  sheet.addEventListener('touchend', onEnd);
+  sheet.addEventListener('touchcancel', onEnd);
+  return () => {
+    sheet.removeEventListener('touchstart', onStart);
+    sheet.removeEventListener('touchmove', onMove);
+    sheet.removeEventListener('touchend', onEnd);
+    sheet.removeEventListener('touchcancel', onEnd);
+  };
 }
 
 // ------------------------------------------------------------------ Toast + Bestätigung

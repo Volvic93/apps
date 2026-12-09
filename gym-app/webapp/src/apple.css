@@ -1827,3 +1827,33 @@ html.scroll-locked body {
     height: 200px;
   }
 }
+
+/* 0.7.1: Nächste Übung im Training gut sichtbar */
+.strip-item.add.wide {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 22px;
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  color: var(--accent-text, var(--accent));
+}
+.add-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 8px;
+  border-radius: 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  background: transparent;
+  color: var(--accent-text, var(--accent));
+  font-size: 16px;
+  font-weight: 600;
+}
+.add-next:active {
+  background: var(--fill-3, rgba(255, 255, 255, 0.06));
+}

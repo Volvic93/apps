@@ -645,3 +645,9 @@ Anlass (Nutzer, Web-App auf dem iPhone): In der ersten Übung eines neuen Traini
 ## 26. Version 0.7.1: Listen in Sheets scrollen wieder (09.12.2026)
 
 Rückmeldung nach 0.7.0: Im freien Training ließ sich die Übungsauswahl („Mein Studio“ und jeder andere Reiter) nicht nach unten scrollen. Ursache: Der Inhalt eines Sheets ist eine Flex-Spalte; die Liste darin hat `overflow: hidden` (runde Ecken) und damit eine Mindesthöhe von 0 – sie wurde auf die Sheet-Höhe gestaucht und abgeschnitten, der Scrollbereich hatte nichts mehr zu scrollen. Betraf jede längere Liste in einem Sheet. Behoben mit `.sheet-body > * { flex-shrink: 0 }`; geprüft mit Wischgesten in der iPhone-Ansicht (vorher 0 px, nachher bis ans Listenende), Test in `tests/pruefung07.test.ts`.
+
+Weitere Rückmeldungen zu 0.7.0, ebenfalls in 0.7.1:
+
+- **Sheets nach unten wegwischen** wie in iOS (`attachSwipeToClose` in `ui/kit.tsx`): am Griff/Kopf jederzeit, im Inhalt nur, wenn die Liste ganz oben steht und nach unten gezogen wird; waagerechtes Wischen (Filter-Chips) und Aufwärtswischen scrollen normal. Ab 110 px oder schnellem Wisch schließt das Sheet, sonst federt es zurück.
+- **Nächste Übung gut sichtbar:** In der Übungsleiste steht „+ Übung“ statt eines kleinen Plus-Kreises. Im freien Training heißt der große Knopf unten bei der letzten Übung „+ Nächste Übung“ und öffnet die Auswahl; abgeschlossen wird oben mit „Abschließen“. Unter der letzten Übung jedes Trainings steht zusätzlich „Weitere Übung hinzufügen“.
+- **„Zurück“ ist nie wirkungslos:** Auf der ersten Übung war der Knopf deaktiviert, und aus dem Training kam man nur über „Abschließen“ heraus. Jetzt führt „Zurück“ dort zur Startseite; das Training läuft weiter („Fortsetzen“-Karte, Punkt am Reiter „Training“). Damit Live-Aktivität und Web-Mitteilung dabei nicht enden, hängen sie jetzt auf App-Ebene am laufenden Training aus der Datenbank (`ActiveTrainingSync`), nicht mehr an der Trainingsansicht.

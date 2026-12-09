@@ -21,6 +21,7 @@ import { StudioSetup } from './screens/StudioSetup';
 import { Today } from './screens/Today';
 import { Training } from './screens/Training';
 import { useLive } from './ui/hooks';
+import { ActiveTrainingSync } from './ui/LiveActivitySync';
 import { IconExercises, IconPlans, IconProgress, IconToday, IconTrain } from './ui/Icons';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { UiProvider } from './ui/kit';
@@ -44,6 +45,7 @@ function Shell() {
   return (
     <div className="app">
       <div className="edge-band" aria-hidden="true" />
+      {active && <ActiveTrainingSync key={active.id} session={active} />}
       <ErrorBoundary key={pathname}>
       <Routes>
         <Route path="/" element={<Navigate to="/heute" replace />} />

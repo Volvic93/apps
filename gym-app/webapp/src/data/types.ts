@@ -247,6 +247,10 @@ export interface Session extends Record_ {
   deload?: boolean;
   /** „Leichter wieder starten“: Gewichte etwa 70 %, ein Satz weniger. */
   easier?: boolean;
+  /** Freies Training: beim Abschließen automatisch in diesen Trainingsplan übernehmen. */
+  record?: import('../logic/recordplan').RecordTarget;
+  /** Freies Training wurde in einen Plan übernommen (Plan-ID), damit es nicht doppelt angeboten wird. */
+  savedToPlanId?: string;
 }
 
 export interface BodyMetric extends Record_ {
@@ -303,6 +307,8 @@ export interface Settings {
   trainingDays?: number[];
   trainingTime?: string;
   reminderOn?: boolean;
+  /** Web-App: beim Wechsel aus der App eine Mitteilung „Training läuft“ (Stand, Pausenende) zeigen. */
+  trainingNotice?: boolean;
 }
 
 export const GOAL_LABEL: Record<Goal, string> = {

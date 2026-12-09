@@ -30,6 +30,7 @@ export function Settings() {
   const [preview, setPreview] = useState<{ backup: BackupFile; summary: BackupSummary; warnings: string[]; name: string } | null>(null);
   const [importErrors, setImportErrors] = useState<string[] | null>(null);
   const [reminderNote, setReminderNote] = useState('');
+  const [noticeNote, setNoticeNote] = useState('');
 
   if (!s) return <div className="screen" />;
   const set = (p: Parameters<typeof saveSettings>[0]) => saveSettings(p);
@@ -245,7 +246,44 @@ export function Settings() {
         {!platform.canVibrate && (
           <p className="muted small">Vibration gibt es auf dem iPhone nur in der iPhone-App. In der Web-Version bleiben Ton und der Hinweis „Pause vorbei“ auf dem Bildschirm.</p>
         )}
-        {platform.name === 'ios' && <p className="muted small">Ist ein Signal gewählt, kommt zum Pausenende bei gesperrtem Bildschirm eine Mitteilung (mit dem iOS-Standardton; eigener Ton und Vibration nur bei geöffneter App). Die Erlaubnis dafür fragt iOS beim ersten abgehakten Satz.</p>}
+        {platform.name === 'ios' && (
+          <p className="muted small">
+            Während des Trainings zeigt die Live-Aktivität auf dem Sperrbildschirm und in der Mitteilungszentrale Übung, Satz und die ablaufende Pause. Ist ein Signal gewählt, kommt zum Pausenende eine Mitteilung – das iPhone klingelt bzw. vibriert dann wie bei jeder Mitteilung (Einstellungen → Töne &amp; Haptik), auch bei gesperrtem Bildschirm. Die Erlaubnis fragt iOS beim ersten abgehakten Satz; Live-Aktivitäten lassen sich unter Einstellungen → Eisenzeit ein- und ausschalten.
+          </p>
+        )}
+        {platform.name === 'web' && (
+          <>
+            <label className="switch-row">
+              <span>Mitteilung „Training läuft“</span>
+              <input
+                type="checkbox"
+                checked={!!s.trainingNotice}
+                onChange={async (e) => {
+                  const on = e.target.checked;
+                  if (!on) {
+                    setNoticeNote('');
+                    return void set({ trainingNotice: false });
+                  }
+                  const r = await platform.trainingNotice.permission(true);
+                  if (r === 'ok') {
+                    setNoticeNote('');
+                    void set({ trainingNotice: true });
+                  } else {
+                    setNoticeNote(
+                      r === 'verweigert'
+                        ? 'Mitteilungen sind für Eisenzeit ausgeschaltet (iPhone: Einstellungen → Mitteilungen → Eisenzeit).'
+                        : 'Geht nur, wenn Eisenzeit über „Zum Home-Bildschirm“ geöffnet ist (iOS 16.4 oder neuer).',
+                    );
+                  }
+                }}
+              />
+            </label>
+            <p className="muted small">
+              Wechselst du während des Trainings aus der App, steht in der Mitteilungszentrale, bei welcher Übung und welchem Satz du bist und bis wann die Pause läuft. Mehr erlaubt Safari Web-Apps nicht: Die Mitteilung zählt nicht herunter und das iPhone vibriert nicht. Ablaufende Pause, Vibration und Signal bei gesperrtem Bildschirm gibt es in der iPhone-App (Live-Aktivität).
+            </p>
+            {noticeNote && <p className="notice small">{noticeNote}</p>}
+          </>
+        )}
         <label className="switch-row">
           <span>10 Sekunden vorher ankündigen</span>
           <input type="checkbox" checked={!!s.restWarn} onChange={(e) => set({ restWarn: e.target.checked })} />

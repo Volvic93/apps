@@ -21,6 +21,16 @@ function pickViaInput(accept: string, capture?: 'environment'): Promise<File | n
   });
 }
 
+const NOTICE_TAG = 'eisenzeit-training';
+
+/** Registrierung des Service Workers (nur in der veröffentlichten Web-App vorhanden); höchstens kurz warten. */
+async function swRegistration(): Promise<ServiceWorkerRegistration | undefined> {
+  if (!('serviceWorker' in navigator)) return undefined;
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (reg?.active) return reg;
+  return Promise.race([navigator.serviceWorker.ready, new Promise<undefined>((r) => setTimeout(() => r(undefined), 1500))]);
+}
+
 let audioCtx: AudioContext | undefined;
 let wakeLock: WakeLockSentinel | null = null;
 let wantAwake = false;
@@ -134,6 +144,39 @@ export const webPlatform: Platform = {
     },
     async update() {},
     async end() {},
+  },
+
+  trainingNotice: {
+    async permission(ask) {
+      if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) return 'nicht verfuegbar';
+      let p = Notification.permission;
+      if (p === 'default' && ask) {
+        try {
+          p = await Notification.requestPermission();
+        } catch {
+          return 'nicht verfuegbar';
+        }
+      }
+      return p === 'granted' ? 'ok' : p === 'denied' ? 'verweigert' : 'nicht verfuegbar';
+    },
+    async show(title, body) {
+      try {
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        const reg = await swRegistration();
+        if (!reg) return;
+        await reg.showNotification(title, { body, tag: NOTICE_TAG, silent: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: './#/training' } } as NotificationOptions);
+      } catch {
+        /* Mitteilung ist ein Zusatz */
+      }
+    },
+    async clear() {
+      try {
+        const reg = await swRegistration();
+        for (const n of (await reg?.getNotifications({ tag: NOTICE_TAG })) ?? []) n.close();
+      } catch {
+        /* ignorieren */
+      }
+    },
   },
 
   async autoBackup() {

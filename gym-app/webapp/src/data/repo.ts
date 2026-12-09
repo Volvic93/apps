@@ -4,6 +4,7 @@ import { entryFromItem, lastPerformance, prefillSets, weightUnit } from '../logi
 import type { AssistantResult } from '../logic/assistant';
 import { deloadTargets } from '../logic/hints';
 import { filePlanToPlan, type PlanFile } from '../logic/planio';
+import { mergeIntoWorkout, planItemsFromSession, type RecordTarget } from '../logic/recordplan';
 
 const now = () => Date.now();
 
@@ -172,12 +173,12 @@ export async function startSession(planId: string, workoutId: string, opts: { ea
   });
 }
 
-export async function startFreeSession(): Promise<Session> {
+export async function startFreeSession(record?: RecordTarget): Promise<Session> {
   return db.transaction('rw', db.sessions, async () => {
     const existing = await getActiveSession();
     if (existing) return existing;
     const t = now();
-    const s: Session = { id: uid(), createdAt: t, updatedAt: t, workoutName: 'Freies Training', startedAt: t, entries: [], currentIndex: 0 };
+    const s: Session = { id: uid(), createdAt: t, updatedAt: t, workoutName: record?.workoutName.trim() || 'Freies Training', startedAt: t, entries: [], currentIndex: 0, ...(record ? { record } : {}) };
     await db.sessions.put(s);
     return s;
   });
@@ -197,6 +198,56 @@ export async function finishSession(id: string): Promise<Session | undefined> {
   const done: Session = { ...s, entries, endedAt: now(), restEndsAt: undefined, restTotalSec: undefined, updatedAt: now() };
   await db.sessions.put(done);
   return done;
+}
+
+/**
+ * Übernimmt ein (abgeschlossenes) freies Training in einen Trainingsplan – neuer Plan, neuer Tag oder vorhandener Tag.
+ * Das Training wird anschließend diesem Plan und Tag zugeordnet (zählt dann für „als Nächstes dran“ und Vergleiche).
+ */
+export async function saveSessionToPlan(sessionId: string, target: RecordTarget): Promise<{ plan: Plan; workout: Workout; added: number } | undefined> {
+  return db.transaction('rw', [db.sessions, db.plans, db.settings], async () => {
+    const s = await db.sessions.get(sessionId);
+    if (!s) return undefined;
+    const items = planItemsFromSession(s, uid, s.endedAt === undefined);
+    if (!items.length) return undefined;
+    const t = now();
+    let plan: Plan | undefined;
+    let workout: Workout;
+    let added = items.length;
+    if (target.mode === 'neu') {
+      const st = await getSettings();
+      workout = { id: uid(), name: target.workoutName.trim() || 'Tag A', items };
+      plan = {
+        id: uid(),
+        createdAt: t,
+        updatedAt: t,
+        name: target.planName.trim() || 'Mein Plan',
+        goal: { muskelaufbau: 'Muskelaufbau', kraft: 'Kraft', fitness: 'Allgemeine Fitness' }[st.profile.goal],
+        plannedWeeks: st.planWeeksDefault,
+        status: 'entwurf',
+        origin: 'manuell',
+        workouts: [workout],
+      };
+    } else {
+      const p = await db.plans.get(target.planId);
+      if (!p) return undefined;
+      const existing = target.workoutId ? p.workouts.find((w) => w.id === target.workoutId) : undefined;
+      if (existing) {
+        const m = mergeIntoWorkout(existing, items);
+        workout = m.workout;
+        added = m.added;
+        plan = { ...p, workouts: p.workouts.map((w) => (w.id === existing.id ? workout : w)), updatedAt: t };
+      } else {
+        workout = { id: uid(), name: target.workoutName.trim() || `Tag ${String.fromCharCode(65 + p.workouts.length)}`, items };
+        plan = { ...p, workouts: [...p.workouts, workout], updatedAt: t };
+      }
+    }
+    await db.plans.put(plan);
+    const { record: _r, ...rest } = s;
+    void _r;
+    await db.sessions.put({ ...rest, planId: plan.id, workoutId: workout.id, workoutName: workout.name, savedToPlanId: plan.id, updatedAt: t });
+    return { plan, workout, added };
+  });
 }
 
 export async function discardSession(id: string): Promise<void> {

@@ -85,6 +85,15 @@ export const capacitorPlatform: Platform = {
 
   canVibrate: true,
 
+  // Auf dem iPhone übernimmt die Live-Aktivität die Anzeige in der Mitteilungszentrale.
+  trainingNotice: {
+    async permission() {
+      return 'nicht verfuegbar' as const;
+    },
+    async show() {},
+    async clear() {},
+  },
+
   liveActivity: {
     async start(s) {
       try {

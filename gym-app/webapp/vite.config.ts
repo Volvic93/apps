@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
         navigateFallback: 'index.html',
+        // Tippen auf die Mitteilung „Training läuft“ (siehe public/sw-mitteilung.js)
+        importScripts: ['sw-mitteilung.js'],
       },
     }),
   ],

@@ -57,7 +57,9 @@ jobs:
         run: |
           mkdir -p _site/gym-app
           cp -R gym-app/webapp/dist/. _site/gym-app/
-          cp site/index.html site/icon.png site/favicon.png _site/
+          cp site/icon.png site/favicon.png _site/
+          # Version der Web-App auf der Startseite hinter dem Link
+          sed "s/__EISENZEIT_VERSION__/$(node -p "require('./gym-app/webapp/package.json').version")/g" site/index.html > _site/index.html
           touch _site/.nojekyll
           # Jede frühere Version bleibt erreichbar (…/gym-app-archiv/<Version>/) und in versionen.html verlinkt
           bash .github/scripts/archive-versions.sh _site

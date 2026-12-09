@@ -4,7 +4,7 @@ Sammlung meiner kleinen Web-Apps. Jede App liegt in einem eigenen Ordner.
 
 | App | Beschreibung | Web-App | Installieren |
 |---|---|---|---|
-| [**gym-app**](gym-app/) – *Eisenzeit* | Trainings-App für das eigene Fitnessstudio: Pläne, Training mit Pausentimer, Fortschritt, Geräte mit Foto. Oberfläche auf Deutsch, Einheiten in kg, alle Daten nur lokal auf dem Gerät. | <https://volvic93.github.io/apps/gym-app/> – **Version 0.7.0** | [Web-App auf dem iPhone](gym-app/webapp/INSTALLATION.md) |
+| [**gym-app**](gym-app/) – *Eisenzeit* | Trainings-App für das eigene Fitnessstudio: Pläne, Training mit Pausentimer, Fortschritt, Geräte mit Foto. Oberfläche auf Deutsch, Einheiten in kg, alle Daten nur lokal auf dem Gerät. | <https://volvic93.github.io/apps/gym-app/> – **Version 0.7.1** | [Web-App auf dem iPhone](gym-app/webapp/INSTALLATION.md) |
 
 Hinter jedem Link steht die Version, die dort gerade läuft (ein Test in `gym-app/webapp/tests/` prüft, dass sie zu `package.json` passt).
 
@@ -12,7 +12,7 @@ Dieses Repository enthält nur Web-Apps. Alles, woraus iPhone-Apps (`.ipa`) ents
 
 ## Schnellstart für das iPhone
 
-1. In **Safari** <https://volvic93.github.io/apps/gym-app/> (Version 0.7.0) öffnen.
+1. In **Safari** <https://volvic93.github.io/apps/gym-app/> (Version 0.7.1) öffnen.
 2. **Teilen-Symbol** → **„Zum Home-Bildschirm“** → **„Hinzufügen“**.
 
 Die ausführliche Anleitung mit allen Hinweisen steht in [gym-app/webapp/INSTALLATION.md](gym-app/webapp/INSTALLATION.md).
@@ -22,7 +22,7 @@ Die ausführliche Anleitung mit allen Hinweisen steht in [gym-app/webapp/INSTALL
 Von der Web-App bleiben die neuesten drei Versionen im Archiv:
 
 - **Alle Versionen auf einen Blick:** <https://volvic93.github.io/apps/versionen.html>
-- **Web-App:** neueste Version unter <https://volvic93.github.io/apps/gym-app/> (derzeit Version 0.7.0), die neuesten drei Versionen zusätzlich unter `https://volvic93.github.io/apps/gym-app-archiv/<Version>/`.
+- **Web-App:** neueste Version unter <https://volvic93.github.io/apps/gym-app/> (derzeit Version 0.7.1), die neuesten drei Versionen zusätzlich unter `https://volvic93.github.io/apps/gym-app-archiv/<Version>/`.
 
 Vor dem Wechsel auf eine ältere Version in der App eine **Sicherung exportieren**: Ältere Web-Versionen teilen sich den Speicher mit der neuesten.
 

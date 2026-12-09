@@ -132,6 +132,9 @@ describe('Scrollen auf dem iPhone (Prüfung 0.7.0)', () => {
     expect(lb).toContain('lockScroll()');
     expect(lb).not.toContain('document.body.style.overflow');
   });
+  it('Listen in Sheets werden nicht gestaucht (sonst abgeschnitten statt scrollbar, z. B. Übung wählen → Mein Studio)', () => {
+    expect(css).toMatch(/\.sheet-body > \* \{\s*flex-shrink: 0;/);
+  });
   it('Foto und Skizze im Training: gleich großer, fester Rahmen, Foto eingepasst statt übergelaufen', () => {
     const block = css.slice(css.lastIndexOf('Foto und Skizze im Training in festem'));
     expect(block).toMatch(/grid-template-columns: repeat\(auto-fit, minmax\(0, 1fr\)\)/);

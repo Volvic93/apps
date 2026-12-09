@@ -1741,6 +1741,11 @@ html.standalone {
   min-height: 0;
   overscroll-behavior: contain;
 }
+/* Kinder eines Sheets nie schrumpfen lassen: Listen haben overflow: hidden (runde Ecken) und wären in der Flex-Spalte sonst
+   auf die Sheet-Höhe gestaucht und abgeschnitten – dann gab es nichts mehr zu scrollen (Übung wählen, „Mein Studio“, 0.7.0). */
+.sheet-body > * {
+  flex-shrink: 0;
+}
 html.scroll-locked,
 html.scroll-locked body {
   overflow: hidden;

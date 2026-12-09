@@ -1768,3 +1768,57 @@ html.scroll-locked body {
 .record-form .field-label {
   margin-top: 4px;
 }
+
+/* ------------------------------------------------------------------ 0.7.0: Foto und Skizze im Training in festem, gleich großem Rahmen
+   Vorher hing die Fotohöhe an einer Prozentangabe, die im Raster nicht greift: hohe Fotos ragten über die Kachel in den
+   Titel. Jetzt sind beide Kacheln gleich groß (je halbe Breite, feste Höhe); Foto und Skizze werden darin vollständig
+   eingepasst (contain) und nie über den Rand gezeichnet. Ohne Skizze füllt das Foto die volle Breite bei gleicher Höhe. */
+.hero2-tiles,
+.hero2-tiles.two {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-rows: 240px;
+  overflow: hidden;
+}
+.hero2-photo,
+.hero2-tiles.two .hero2-photo,
+.hero2-sketch {
+  position: relative;
+  height: 240px;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.hero2-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}
+.hero2-photo .hero-picto {
+  max-width: 70%;
+  max-height: 70%;
+}
+.hero2-sketch > *:not(.hero2-more) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero2-sketch svg {
+  width: 100%;
+  height: 100%;
+}
+@media (max-height: 700px) {
+  .hero2-tiles,
+  .hero2-tiles.two {
+    grid-auto-rows: 200px;
+  }
+  .hero2-photo,
+  .hero2-tiles.two .hero2-photo,
+  .hero2-sketch {
+    height: 200px;
+  }
+}

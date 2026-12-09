@@ -9,7 +9,7 @@ Persönliche Trainings-App für ein Fitnessstudio: Pläne anlegen, Sätze und Ge
 | [`webapp/`](webapp/) | Die App selbst (React, TypeScript, Vite, Dexie). Läuft im Browser, lässt sich auf den Home-Bildschirm legen und arbeitet offline. | [Web-App auf dem iPhone](webapp/INSTALLATION.md) |
 | `ipa-app/` (privat) | Die iOS-Hülle (Capacitor) um die Web-App. Daraus entsteht die unsignierte `.ipa` für AltStore und Sideloadly. Liegt samt allen `.ipa`-Versionen im privaten Repository `Volvic93/Apps-IPA-Dateien`, Ordner `gym-app/ipa-app/`. | dort: `gym-app/ipa-app/INSTALLATION.md` |
 
-Web-App online: <https://volvic93.github.io/apps/gym-app/>
+Web-App online: <https://volvic93.github.io/apps/gym-app/> – **Version 0.7.0**
 
 Konzept, Entscheidungen und Umsetzungsstand: [KONZEPT.md](KONZEPT.md) (Stufen 1 bis 4 sind umgesetzt).
 

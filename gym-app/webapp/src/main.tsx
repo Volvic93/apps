@@ -9,8 +9,10 @@ import { platform } from './platform';
 import './styles.css';
 import './apple.css';
 import { applyAppearance, applyStoredAppearance } from './ui/appearance';
+import { installKeyboardFix } from './ui/scrollLock';
 
 applyStoredAppearance();
+installKeyboardFix();
 
 async function boot() {
   const root = createRoot(document.getElementById('root')!);

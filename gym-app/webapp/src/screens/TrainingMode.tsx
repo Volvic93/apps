@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db } from '../data/db';
-import { createEntryForExercise, discardSession, finishSession, newSet, substituteEntries } from '../data/repo';
+import { createEntryForExercise, discardSession, finishSession, newSet, saveSessionToPlan, substituteEntries } from '../data/repo';
+import { recordTargetLabel, type RecordTarget } from '../logic/recordplan';
+import { RecordTargetForm } from '../ui/RecordTarget';
 import type { Entry, Exercise, Session, SetEntry } from '../data/types';
 import { alternativesFor } from '../logic/catalog';
 import { formatNumber, lastPerformance, summarizeSets } from '../logic/progression';
@@ -127,10 +129,14 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
   const swapping = useRef(false);
   const settings = useLive(() => getSettings());
   const [restFlash, setRestFlash] = useState(false);
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [recordDraft, setRecordDraft] = useState<RecordTarget | null>(null);
+  const recordPlanId = s.record?.mode === 'plan' ? s.record.planId : '';
+  const recordPlan = useLive(() => (recordPlanId ? db.plans.get(recordPlanId) : undefined), [recordPlanId]);
   const currentIdx = s.currentIndex ?? 0;
   useEffect(() => {
     // neue Übung: wieder nach oben (Foto, Name, „Letztes Mal“ sichtbar)
-    document.querySelector('.train-body')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [currentIdx]);
   // (Hooks stehen vor dem frühen Return)
 
@@ -311,6 +317,16 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
     await flush();
     close();
     const done = await finishSession(s.id);
+    // Freies Training mit Aufzeichnung: gleich in den gewählten Plan übernehmen
+    if (done && live.record && !live.planId) {
+      try {
+        const r = await saveSessionToPlan(done.id, live.record);
+        if (r) toast(r.added > 0 ? `Im Plan „${r.plan.name}“ gespeichert (${r.workout.name})` : `„${r.workout.name}“ enthielt schon alle Übungen`);
+        else toast('Nichts zum Speichern im Plan – keine Übung abgehakt', 'error');
+      } catch (e) {
+        toast(`Plan konnte nicht gespeichert werden: ${(e as Error).message}`, 'error');
+      }
+    }
     void runAutoBackup(); // iPhone-App: Sicherung in „Dateien“ ablegen (still, im Hintergrund)
     onEnd(done?.id ?? null);
   };
@@ -341,6 +357,7 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
   return (
     <div className="train">
       <LiveActivitySync session={s} cat={cat} />
+      <div className="train-head">
       <header className="train-top">
         <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Trainingsmenü">
           <IconDots size={24} />
@@ -349,6 +366,11 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
           <div className="train-name">{s.workoutName}</div>
           <div className="train-meta">
             <span data-testid="elapsed">{formatDuration(elapsed)}</span> · {doneSets} {doneSets === 1 ? 'Satz' : 'Sätze'}
+            {s.record && (
+              <button type="button" className="rec-badge" onClick={() => setRecordOpen(true)} aria-label={`Wird aufgezeichnet: ${recordTargetLabel(s.record, recordPlan?.name)}`}>
+                ● Aufzeichnung
+              </button>
+            )}
           </div>
         </div>
         <button className="btn small primary" onClick={finish}>
@@ -365,6 +387,7 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
         <button className="strip-item add" onClick={() => setPickOpen(true)} aria-label="Übung hinzufügen">
           <IconPlus size={18} />
         </button>
+      </div>
       </div>
 
       <div className="train-body">
@@ -580,6 +603,45 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
         {ex && <InstructionsView i={ex.instructions} />}
       </Sheet>
 
+      {/* Aufzeichnung als Trainingsplan (nur freies Training) */}
+      <Sheet
+        open={recordOpen}
+        onClose={() => setRecordOpen(false)}
+        title="Als Trainingsplan aufzeichnen"
+        tall
+        footer={
+          <div className="stack">
+            <button
+              className="btn primary block"
+              disabled={!recordDraft}
+              onClick={() => {
+                if (!recordDraft) return;
+                update((c) => ({ ...c, record: recordDraft, workoutName: recordDraft.workoutName || c.workoutName }));
+                setRecordOpen(false);
+                toast('Wird beim Abschließen als Plan gespeichert');
+              }}
+            >
+              Aufzeichnen
+            </button>
+            {s.record && (
+              <button
+                className="btn block ghost"
+                onClick={() => {
+                  update((c) => ({ ...c, record: undefined }));
+                  setRecordOpen(false);
+                }}
+              >
+                Aufzeichnung beenden
+              </button>
+            )}
+          </div>
+        }
+      >
+        {s.record && <p className="muted small">Aktuell: {recordTargetLabel(s.record, recordPlan?.name)}</p>}
+        <p className="muted small">Beim Abschließen werden alle abgehakten Übungen mit Satzzahl, Wiederholungen und Gewicht in den Plan übernommen.</p>
+        {recordOpen && <RecordTargetForm initialDay={s.workoutName} onChange={setRecordDraft} />}
+      </Sheet>
+
       {/* Menü */}
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Training">
         <div className="stack">
@@ -616,6 +678,17 @@ export function TrainingMode({ initial, onEnd }: { initial: Session; onEnd: (fin
           >
             <IconPlus size={18} /> Übung hinzufügen
           </button>
+          {!s.planId && (
+            <button
+              className="btn block"
+              onClick={() => {
+                setMenuOpen(false);
+                setRecordOpen(true);
+              }}
+            >
+              {s.record ? 'Aufzeichnung als Plan ändern' : 'Als Trainingsplan aufzeichnen'}
+            </button>
+          )}
           <button className="btn block danger" onClick={discard}>
             Training verwerfen
           </button>

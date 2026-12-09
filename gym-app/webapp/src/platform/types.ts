@@ -45,6 +45,15 @@ export interface Platform {
     update(s: LiveActivityState): Promise<void>;
     end(): Promise<void>;
   };
+  /**
+   * Mitteilung „Training läuft“ in der Mitteilungszentrale (nur Web-App vom Home-Bildschirm; die iPhone-App nutzt die
+   * Live-Aktivität). Sie zeigt einen Stand – zählen oder vibrieren kann sie nicht, das erlaubt Safari nicht.
+   */
+  trainingNotice: {
+    permission(ask: boolean): Promise<'ok' | 'verweigert' | 'nicht verfuegbar'>;
+    show(title: string, body: string): Promise<void>;
+    clear(): Promise<void>;
+  };
   /** Bildschirm während des Trainings wach halten. */
   keepAwake(on: boolean): Promise<void>;
   /** Dauerhaften Speicher anfordern (Browser räumt sonst im Notfall auf). */

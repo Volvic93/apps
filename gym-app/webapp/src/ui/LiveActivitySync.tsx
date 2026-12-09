@@ -4,6 +4,8 @@ import { formatNumber } from '../logic/progression';
 import { platform } from '../platform';
 import type { LiveActivityState } from '../platform/types';
 import type { Catalog } from './ExercisePicker';
+import { getSettings } from '../data/db';
+import { useLive } from './hooks';
 
 /** Zustand der Live-Aktivität aus der laufenden Einheit (reine Funktion, getestet). */
 export function liveActivityState(s: Session, exName: (id: string) => string | undefined): LiveActivityState {
@@ -34,12 +36,45 @@ export function liveActivityState(s: Session, exName: (id: string) => string | u
  * Hält die Live-Aktivität (Sperrbildschirm / Dynamic Island) mit dem laufenden Training synchron: Start beim Öffnen des
  * Trainingsmodus, Aktualisierung bei Satz, Übung und Pause, Ende beim Verlassen. Ohne die native Erweiterung passiert nichts.
  */
+/** Text der Web-Mitteilung „Training läuft“ (reine Funktion, getestet). */
+export function trainingNoticeText(st: LiveActivityState, now = Date.now()): { title: string; body: string } {
+  const clock = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const pct = Math.round(st.progress * 100);
+  const set = `Satz ${st.setIndex}/${st.setTotal}`;
+  const title = `${st.workout} · ${pct} % geschafft`;
+  if (st.restEndsAt && st.restEndsAt > now) {
+    return { title, body: `Pause bis ${clock(st.restEndsAt)} – danach ${st.exercise || 'weiter'}, ${set}${st.target ? ` (${st.target})` : ''}` };
+  }
+  return { title, body: st.exercise ? `${st.exercise} · ${set}${st.target ? ` · ${st.target}` : ''}` : 'Training läuft' };
+}
+
 export function LiveActivitySync({ session, cat }: { session: Session; cat: Catalog }) {
   const started = useRef(false);
   const state = liveActivityState(session, (id) => cat.exMap.get(id)?.name);
   const key = JSON.stringify(state);
   const latest = useRef(state);
   latest.current = state;
+  // Einstellung vorab lesen: beim Verlassen der App bleibt kaum Zeit für eine Datenbankabfrage
+  const noticeOn = useRef(false);
+  const settings = useLive(() => getSettings());
+  noticeOn.current = !!settings?.trainingNotice;
+
+  // Web-App: beim Verlassen der App eine Mitteilung mit dem Stand zeigen, beim Zurückkehren wieder entfernen
+  useEffect(() => {
+    if (platform.name !== 'web') return;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        if (!noticeOn.current) return;
+        const t = trainingNoticeText(latest.current);
+        void platform.trainingNotice.show(t.title, t.body);
+      } else void platform.trainingNotice.clear();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      void platform.trainingNotice.clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (platform.name !== 'ios') return;

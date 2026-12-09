@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconClose } from './Icons';
+import { lockScroll } from './scrollLock';
 
 export interface LightboxImage {
   src: string;
@@ -32,14 +33,11 @@ export function Lightbox({ images, start = 0, onClose }: { images: LightboxImage
       else if (e.key === 'ArrowLeft') go(-1);
     };
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, images.length]);
+
+  useEffect(() => lockScroll(), []);
 
   const go = (d: number) => {
     const next = index + d;
@@ -138,7 +136,11 @@ export function Lightbox({ images, start = 0, onClose }: { images: LightboxImage
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={onUp}
+        onPointerCancel={(e) => {
+          // Abbruch durch das System (z. B. Mitteilung) ist kein Tippen: nur aufräumen
+          pointers.current.delete(e.pointerId);
+          if (!pointers.current.size) setDrag({ x: 0, y: 0 });
+        }}
         onWheel={onWheel}
       >
         <img

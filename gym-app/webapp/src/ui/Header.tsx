@@ -18,7 +18,10 @@ function useCompact(): boolean {
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
-      setCompact((c) => (c ? y > 8 : y > 48)); // Hysterese gegen Flackern an der Schwelle
+      // Hysterese gegen Flackern an der Schwelle. Nur schrumpfen, wenn die Seite deutlich länger ist als der Bildschirm:
+      // sonst verkürzt die kleinere Kopfleiste die Seite so weit, dass sie zurückspringt (Scrollen „hängt“).
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      setCompact((c) => (c ? y > 8 : y > 48 && room > 160));
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });

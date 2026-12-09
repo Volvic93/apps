@@ -5,7 +5,10 @@ import { backupFileName, buildBackup, markBackupDone } from '../logic/backup';
 import { renderSummaryImage } from '../logic/summaryImage';
 import { fileSlug } from '../logic/csv';
 import { platform } from '../platform';
-import { useUi } from '../ui/kit';
+import { Sheet, useUi } from '../ui/kit';
+import { saveSessionToPlan } from '../data/repo';
+import type { RecordTarget } from '../logic/recordplan';
+import { RecordTargetForm } from '../ui/RecordTarget';
 import { formatNumber, summarizeSets } from '../logic/progression';
 import { previousSameWorkout, sessionDurationMin, sessionRecords, sessionVolume, sessionWorkSets } from '../logic/stats';
 import { useCatalog } from '../ui/ExercisePicker';
@@ -28,6 +31,13 @@ export function Summary({ sessionId, onClose }: { sessionId: string; onClose: ()
   }, [sessionId]);
   const [note, setNote] = useState<string | undefined>(undefined);
   const { toast } = useUi();
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [target, setTarget] = useState<RecordTarget | null>(null);
+  const [saved, setSaved] = useState<{ planId: string; text: string } | null>(null);
+  const savedPlan = useLive(async () => {
+    const s = await db.sessions.get(sessionId);
+    return s?.savedToPlanId ? db.plans.get(s.savedToPlanId) : undefined;
+  }, [sessionId, saved?.planId]);
   if (!data?.session || !cat) return <div className="screen" />;
   const s = data.session;
   const vol = sessionVolume(s);
@@ -73,6 +83,19 @@ export function Summary({ sessionId, onClose }: { sessionId: string; onClose: ()
       toast(`Sicherung fehlgeschlagen: ${(e as Error).message}`, 'error');
     }
   };
+
+  const saveToPlan = async () => {
+    if (!target) return;
+    try {
+      const r = await saveSessionToPlan(s.id, target);
+      setSaveOpen(false);
+      if (!r) return toast('Keine abgehakte Übung zum Übernehmen', 'error');
+      setSaved({ planId: r.plan.id, text: r.added > 0 ? `${r.added} ${r.added === 1 ? 'Übung' : 'Übungen'} in „${r.plan.name}“ · ${r.workout.name}` : `„${r.workout.name}“ enthielt schon alle Übungen` });
+    } catch (e) {
+      toast(`Speichern fehlgeschlagen: ${(e as Error).message}`, 'error');
+    }
+  };
+  const offerPlan = !s.planId && !s.savedToPlanId && s.entries.length > 0;
 
   return (
     <div className="screen summary">
@@ -140,6 +163,39 @@ export function Summary({ sessionId, onClose }: { sessionId: string; onClose: ()
           ))}
         </div>
       </section>
+
+      {offerPlan && (
+        <section className="card">
+          <div className="card-title">Als Trainingsplan speichern?</div>
+          <p className="muted small">Übernimm dieses freie Training in einen neuen oder vorhandenen Plan – mit Übungen, Satzzahl, Wiederholungen und Gewichten.</p>
+          <button className="btn primary block" onClick={() => setSaveOpen(true)}>
+            In Trainingsplan übernehmen
+          </button>
+        </section>
+      )}
+      {(saved || savedPlan) && (
+        <section className="card">
+          <div className="card-title">Im Trainingsplan gespeichert</div>
+          <p className="muted small">{saved?.text ?? `„${savedPlan?.name}“`}</p>
+          <button className="btn block" onClick={() => nav(`/plaene/${saved?.planId ?? savedPlan?.id}`)}>
+            Plan ansehen
+          </button>
+        </section>
+      )}
+
+      <Sheet
+        open={saveOpen}
+        onClose={() => setSaveOpen(false)}
+        title="In Trainingsplan übernehmen"
+        tall
+        footer={
+          <button className="btn primary block" disabled={!target} onClick={saveToPlan}>
+            Speichern
+          </button>
+        }
+      >
+        {saveOpen && <RecordTargetForm initialDay={s.workoutName} onChange={setTarget} />}
+      </Sheet>
 
       <section className="card">
         <div className="card-title">Notiz zum Training</div>

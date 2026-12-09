@@ -89,8 +89,8 @@ describe('Runde 2: Wortlaut im Training', () => {
   const hist = [session('h1', 3, [{ exerciseId: 'x', sets: sets(40, 12), repMin: 8, repMax: 12 }])];
 
   it('sagt „nächstes Mal“ im Verlauf und „heute“ im Training', () => {
-    expect(suggestNext(hist, ex, undefined)?.text).toContain('nächstes Mal');
-    expect(suggestNext(hist, ex, undefined, undefined, 'heute')?.text).toContain('heute');
+    expect(suggestNext(hist, ex, undefined, undefined, undefined, NOW)?.text).toContain('nächstes Mal');
+    expect(suggestNext(hist, ex, undefined, undefined, 'heute', NOW)?.text).toContain('heute');
   });
 
   it('Stagnationskarte nennt bei Plattennummern keine Maximalkraft', () => {

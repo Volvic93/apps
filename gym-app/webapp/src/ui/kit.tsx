@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { IconClose } from './Icons';
+import { useScrollLock } from './scrollLock';
 
 // ------------------------------------------------------------------ Sheet (Bottom-Sheet)
 
@@ -19,6 +20,7 @@ export function Sheet({
   footer?: ReactNode;
   tall?: boolean;
 }) {
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -72,6 +74,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  useScrollLock(!!dialog);
   const close = (v: boolean) => {
     dialog?.resolve(v);
     setDialog(null);
